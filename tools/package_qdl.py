@@ -61,9 +61,12 @@ ROOTFS_SECTORS = 8388608  # 4096 MB
 ROOTFS_END_SECTOR = ROOTFS_START_SECTOR + ROOTFS_SECTORS - 1  # 10553663
 
 # P70: userdata (fill remaining eMMC up to LAST_USABLE_LBA)
+# The end LBA baked into the .bin files assumes 32GB; patch0.xml rewrites it to
+# NUM_DISK_SECTORS-34 at flash time so 16GB boards get a valid userdata too.
 USERDATA_START_SECTOR = 10553664
 USERDATA_END_SECTOR = LAST_USABLE_LBA
-USERDATA_SECTORS = USERDATA_END_SECTOR - USERDATA_START_SECTOR + 1  # ~24.09 GB
+USERDATA_SECTORS = USERDATA_END_SECTOR - USERDATA_START_SECTOR + 1  # ~24.09 GB on 32GB
+USERDATA_ENTRY_INDEX = 69  # P70
 
 if ROOTFS_END_SECTOR + 1 != USERDATA_START_SECTOR:
     raise ValueError("rootfs and userdata partition boundaries are not contiguous")
@@ -183,7 +186,45 @@ def patch_gpt_tables(qcombin_board_dir, flash_dir):
     print(f"    - P67 efi:      {EFI_START_SECTOR} .. {EFI_END_SECTOR} (512 MB)")
     print(f"    - P68 metadata: {METADATA_START_SECTOR} .. {METADATA_END_SECTOR} (64 MB)")
     print(f"    - P69 rootfs:   {ROOTFS_START_SECTOR} .. {ROOTFS_END_SECTOR} (4096 MB)")
-    print(f"    - P70 userdata: {USERDATA_START_SECTOR} .. {USERDATA_END_SECTOR} (~{(USERDATA_SECTORS*512)/(1024**3):.2f} GB)")
+    print(f"    - P70 userdata: {USERDATA_START_SECTOR} .. {USERDATA_END_SECTOR} (~{(USERDATA_SECTORS*512)/(1024**3):.2f} GB on 32GB; end patched to disk size at flash)")
+
+
+def write_patch0(src_patch0, dst_patch0):
+    """Copy stock patch0.xml, adding patches that grow userdata to the end of the disk.
+
+    The stock file only fixes GPT headers. Our userdata entry's ending LBA
+    (byte 40 of the entry) must also track NUM_DISK_SECTORS, otherwise it
+    points past the end of 16GB eMMC and the kernel drops the partition.
+    The new patches go before the stock CRC patches so the CRCs cover them.
+    """
+    tree = ET.parse(src_patch0)
+    root = tree.getroot()
+
+    entry_byte = USERDATA_ENTRY_INDEX * 128 + 40
+    main_sector = 2 + entry_byte // 512      # entry array starts at LBA 2
+    backup_sector = entry_byte // 512        # entry array starts at NUM_DISK_SECTORS-33
+    byte_offset = entry_byte % 512
+
+    common = {"physical_partition_number": "0", "size_in_bytes": "8",
+              "value": "NUM_DISK_SECTORS-34.", "SECTOR_SIZE_IN_BYTES": "512"}
+    targets = [
+        ("gpt_main0.bin", str(main_sector), "Update Primary GPT userdata LastLBA."),
+        ("DISK", str(main_sector), "Update Primary GPT userdata LastLBA."),
+        ("gpt_backup0.bin", str(backup_sector), "Update Backup GPT userdata LastLBA."),
+        ("DISK", f"NUM_DISK_SECTORS-{33 - backup_sector}.", "Update Backup GPT userdata LastLBA."),
+    ]
+    new = []
+    for filename, start_sector, what in targets:
+        el = ET.Element("patch", {"start_sector": start_sector, "byte_offset": str(byte_offset),
+                                  **common, "filename": filename, "what": what})
+        el.tail = "\n  "
+        new.append(el)
+
+    children = list(root)
+    first_crc = next(i for i, c in enumerate(children) if "CRC32" in c.get("value", ""))
+    for i, el in enumerate(new):
+        root.insert(first_crc + i, el)
+    tree.write(dst_patch0, xml_declaration=True, encoding="utf-8")
 
 
 def build_efi_image(out_path, kernel_path, ramdisk_path, dtb_path, cmdline):
@@ -399,7 +440,7 @@ def main():
     # 1. Copy Qualcomm Firmware binaries & programmer into flash_dir
     print("[*] Copying Qualcomm firmware & EDL programmer into flash/...")
     shutil.copy2(os.path.join(qcombin_dir, "prog_firehose_ddr.elf"), flash_dir)
-    shutil.copy2(os.path.join(qcombin_board_dir, "patch0.xml"), flash_dir)
+    write_patch0(os.path.join(qcombin_board_dir, "patch0.xml"), os.path.join(flash_dir, "patch0.xml"))
 
     for item in os.listdir(qcombin_board_dir):
         ext = os.path.splitext(item)[1].lower()
