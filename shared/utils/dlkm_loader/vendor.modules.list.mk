@@ -20,9 +20,11 @@
 VENDOR_DLKM_KERNEL_MODULES_LIST := \
     af_alg.ko \
     apr.ko \
+    asix.ko \
     ath.ko \
     ath10k_core.ko \
     ath10k_snoc.ko \
+    ax88179_178a.ko \
     bluetooth.ko \
     bnep.ko \
     br_netfilter.ko \
@@ -31,6 +33,7 @@ VENDOR_DLKM_KERNEL_MODULES_LIST := \
     btqca.ko \
     cdc_ether.ko \
     cdc_ncm.ko \
+    cdc_subset.ko \
     cfg80211.ko \
     ecc.ko \
     ecdh_generic.ko \
@@ -68,12 +71,15 @@ VENDOR_DLKM_KERNEL_MODULES_LIST := \
     qmi_helpers.ko \
     qrtr-smd.ko \
     qrtr.ko \
+    r8152.ko \
+    r8153_ecm.ko \
     regmap-sdw.ko \
     rfcomm.ko \
     rfkill.ko \
     rmtfs_mem.ko \
     rpmsg_char.ko \
     rpmsg_ctrl.ko \
+    rtl8150.ko \
     slimbus.ko \
     snd-soc-lpass-macro-common.ko \
     snd-soc-lpass-rx-macro.ko \
