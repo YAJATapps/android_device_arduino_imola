@@ -81,6 +81,7 @@ VENDOR_DLKM_KERNEL_MODULES_LIST := \
     rpmsg_ctrl.ko \
     rtl8150.ko \
     slimbus.ko \
+    snd-hwdep.ko \
     snd-soc-lpass-macro-common.ko \
     snd-soc-lpass-rx-macro.ko \
     snd-soc-lpass-tx-macro.ko \
@@ -91,6 +92,8 @@ VENDOR_DLKM_KERNEL_MODULES_LIST := \
     snd-soc-qcom-sdw.ko \
     snd-soc-sm8250.ko \
     snd-soc-wcd-mbhc.ko \
+    snd-usb-audio.ko \
+    snd-usbmidi-lib.ko \
     socinfo.ko \
     soundwire-bus.ko \
     soundwire-qcom.ko \
