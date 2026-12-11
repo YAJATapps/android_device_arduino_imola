@@ -101,12 +101,16 @@ VENDOR_DLKM_KERNEL_MODULES_LIST := \
     spidev.ko \
     stp.ko \
     usbnet.ko \
+    uvc.ko \
+    uvcvideo.ko \
     v4l2-mem2mem.ko \
     venus-core.ko \
     venus-dec.ko \
+    venus-enc.ko \
     videobuf2-common.ko \
     videobuf2-dma-contig.ko \
     videobuf2-memops.ko \
     videobuf2-v4l2.ko \
+    videobuf2-vmalloc.ko \
     videodev.ko
 

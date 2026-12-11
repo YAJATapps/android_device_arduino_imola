@@ -4,4 +4,12 @@
     <version>4</version>
     <fqname>IModule/usb</fqname>
   </hal>
+  <hal format="aidl">
+    <name>android.hardware.camera.provider</name>
+    <version>1</version>
+    <interface>
+      <name>ICameraProvider</name>
+      <instance>external/0</instance>
+    </interface>
+  </hal>
 </manifest>
